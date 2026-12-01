@@ -1669,11 +1669,11 @@ function calculateEnhancementPolarization(
 
 
 function formatPolarization(percent) {
-
-  return percent.toExponential(6) + " %";
-
+  return percent.toLocaleString("de-DE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }) + " %";
 }
-
 
 function updateEnhancementCalculator() {
 
@@ -1716,9 +1716,12 @@ function updateEnhancementCalculator() {
 
     const epsilon = P1 / P2;
 
-    enhancementResult.textContent =
-      epsilon.toExponential(6) + " ×";
-
+     enhancementResult.textContent =
+       epsilon.toLocaleString("de-DE", {
+         minimumFractionDigits: 2,
+         maximumFractionDigits: 2
+       }) + " ×";
+       
   } else {
 
     enhancementResult.textContent = "—";
