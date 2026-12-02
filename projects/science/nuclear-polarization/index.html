@@ -363,43 +363,22 @@ window.MathJax = {
 </header>
 
 <main>
-
 <div class="container">
-
 <div class="section polarization-page">
-
 <h2>Thermal polarization in NMR</h2>
 
 <p>
   This interactive NMR polarization calculator shows the
   <strong>thermal equilibrium polarization</strong> of nuclear spins
   and electrons as a function of magnetic field and temperature.
-  The graph plots polarization against the ratio of magnetic field
+  The graph below plots polarization against the ratio of magnetic field
   to temperature, \(B/T\), allowing different nuclei to be compared
   directly through their gyromagnetic ratios.
 </p>
 
 <p>
-  For a spin-\(\tfrac{1}{2}\) particle at thermal equilibrium, the
-  magnitude of the polarization is given by the Boltzmann expression
-</p>
-
-<p style="text-align:center;">
-  \[
-    P =
-    \tanh\left(
-      \frac{\hbar\lvert\gamma\rvert B}
-           {2k_{\mathrm B}T}
-    \right)
-  \]
-</p>
-
-<p>
-  where \(P\) is the polarization, \(B\) is the magnetic field in
-  tesla, \(T\) is the temperature in kelvin, and \(\gamma\) is the
-  gyromagnetic ratio in rad s\(^{-1}\) T\(^{-1}\). For nuclei with
-  spin \(I>\tfrac{1}{2}\), the calculation uses the corresponding
-  Brillouin function,
+  At thermal equilibrium, the magnitude of the polarization is given by the
+   Brillouin function,
   \[
     P =
     B_I(x)
@@ -412,9 +391,21 @@ window.MathJax = {
     \qquad
     x=\frac{\hbar\lvert\gamma\rvert B}{k_{\mathrm B}T}.
   \]
-  This reduces exactly to the hyperbolic tangent expression for
-  \(I=\tfrac{1}{2}\). Because the polarization depends on \(B/T\),
-  the horizontal axis is expressed in T K\(^{-1}\).
+   
+  where \(P\) is the polarization, \(B\) is the magnetic field in
+  tesla, \(T\) is the temperature in kelvin, and \(\gamma\) is the
+  gyromagnetic ratio in rad s\(^{-1}\) T\(^{-1}\). For a spin-\(\tfrac{1}{2}\) particle, 
+  the calculation reduces to the well-known hyperbolic tangent function
+</p>
+
+<p style="text-align:center;">
+  \[
+    P =
+    \tanh\left(
+      \frac{\hbar\lvert\gamma\rvert B}
+           {2k_{\mathrm B}T}
+    \right)
+  \]
 </p>
 
 <p>
