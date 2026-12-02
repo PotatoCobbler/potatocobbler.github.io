@@ -118,6 +118,21 @@ window.MathJax = {
   cursor: pointer;
 }
 
+.axis-control input[type="color"] {
+  width: 42px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid #bbb;
+  border-radius: 3px;
+  background: white;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.axis-control input[type="color"]:hover {
+  border-color: #888;
+}
+
 
 /* ============================================================
    Graph
@@ -130,7 +145,7 @@ window.MathJax = {
   margin: 15px 0 20px;
   padding: 20px;
   box-sizing: border-box;
-  background: #f2f2f2;
+  background: #f8f8ff;
   border-radius: 4px;
 }
 
@@ -449,6 +464,17 @@ to be calculated directly.<br>
       <option value="linear" selected>Linear</option>
       <option value="log">Logarithmic</option>
     </select>
+  </div>
+
+  <div class="axis-control">
+    <label for="graphBackgroundColor">Graph background</label>
+
+    <input
+      id="graphBackgroundColor"
+      type="color"
+      value="#f8f8ff"
+      title="Choose graph background colour"
+    >
   </div>
 
 </div>
@@ -808,6 +834,7 @@ function coth(x) {
 
 }
 
+     
 function polarizationFromBT(gamma, B_over_T, spin) {
 
   const x =
@@ -817,6 +844,7 @@ function polarizationFromBT(gamma, B_over_T, spin) {
   if (spin === 0.5) {
     return Math.tanh(x);
   }
+
 
   if (Math.abs(x) < 1e-3) {
 
@@ -881,6 +909,7 @@ function polarizationFromBTValues(gamma, B, T, spin) {
     B / T,
     spin
   );
+
 }
 
 /* =============================================================
@@ -933,6 +962,7 @@ const tableBody =
 
 
 function formatSpin(spin) {
+  // Nuclear spin is conventionally displayed as an integer or half-integer fraction.
   if (Number.isInteger(spin)) {
     return String(spin);
   }
@@ -1058,6 +1088,8 @@ species.forEach((item, index) => {
   row.appendChild(MHzCell);
 
   tableBody.appendChild(row);
+
+
 });
 
 
@@ -1160,10 +1192,25 @@ const chart =
 
           legend: {
             display: true,
-            position: "top"
+            position: "top",
+            labels: {
+              color: "#000000",
+              font: {
+                size: 16
+              }
+            }
           },
 
           tooltip: {
+            titleColor: "#000000",
+            bodyColor: "#000000",
+            footerColor: "#000000",
+            titleFont: {
+              size: 16
+            },
+            bodyFont: {
+              size: 15
+            },
 
             callbacks: {
 
@@ -1216,12 +1263,25 @@ const chart =
 
               display: true,
 
+              color: "#000000",
+
+              font: {
+                size: 18,
+                weight: "600"
+              },
+
               text:
                 "Magnetic field / temperature, B/T (T K⁻¹)"
 
             },
 
             ticks: {
+
+              color: "#000000",
+
+              font: {
+                size: 16
+              },
 
               callback: function(value) {
 
@@ -1254,11 +1314,24 @@ const chart =
 
               display: true,
 
+              color: "#000000",
+
+              font: {
+                size: 18,
+                weight: "600"
+              },
+
               text: "Polarization, P"
 
             },
 
             ticks: {
+
+              color: "#000000",
+
+              font: {
+                size: 16
+              },
 
               callback: function(value) {
 
@@ -1305,6 +1378,7 @@ function updateChart() {
 /* =============================================================
    AXIS SCALE CONTROLS
    ============================================================= */
+
 function getChartScaleType(scale) {
 
   return scale === "log"
@@ -1331,11 +1405,20 @@ function updateXAxisScale(scale) {
 
     title: {
       display: true,
+      color: "#000000",
+      font: {
+        size: 18,
+        weight: "600"
+      },
       text:
         "Magnetic field / temperature, B/T (T K⁻¹)"
     },
 
     ticks: {
+      color: "#000000",
+      font: {
+        size: 16
+      },
 
       callback: function(value) {
 
@@ -1358,10 +1441,12 @@ function updateXAxisScale(scale) {
           .toPrecision(3);
 
       }
-    }
-  };
-}
 
+    }
+
+  };
+
+}
 
 function updateYAxisScale(scale) {
 
@@ -1381,10 +1466,19 @@ function updateYAxisScale(scale) {
 
     title: {
       display: true,
+      color: "#000000",
+      font: {
+        size: 18,
+        weight: "600"
+      },
       text: "Polarization, P"
     },
 
     ticks: {
+      color: "#000000",
+      font: {
+        size: 16
+      },
 
       callback: function(value) {
 
@@ -1468,6 +1562,7 @@ function updateAxes() {
 
 }
 
+
 xAxisScale.addEventListener(
   "change",
   updateAxes
@@ -1478,6 +1573,33 @@ yAxisScale.addEventListener(
   updateAxes
 );
      
+/* =============================================================
+   GRAPH BACKGROUND COLOUR
+   ============================================================= */
+
+const graphBackgroundColor =
+  document.getElementById("graphBackgroundColor");
+
+const graphContainer =
+  document.querySelector(".polarization-graph-container");
+
+
+function updateGraphBackground() {
+
+  graphContainer.style.background =
+    graphBackgroundColor.value;
+
+}
+
+
+graphBackgroundColor.addEventListener(
+  "input",
+  updateGraphBackground
+);
+
+updateGraphBackground();
+
+
 /* =============================================================
    POLARIZATION ENHANCEMENT CALCULATOR
    ============================================================= */
@@ -1531,6 +1653,9 @@ function populateEnhancementIsotopes() {
 
   });
 
+  /*
+   * Default to the first two nuclei in the database.
+   */
   enhIsotope1.value = "0";
   enhIsotope2.value = species.length > 1 ? "1" : "0";
 
@@ -1670,6 +1795,7 @@ enhField2.addEventListener(
 );
 
 updateEnhancementCalculator();
+
 </script>
 
 </body>
