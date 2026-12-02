@@ -277,6 +277,21 @@ window.MathJax = {
   font-variant-numeric: tabular-nums;
 }
 
+.nuclei-table input[type="color"] {
+  width: 42px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid #bbb;
+  border-radius: 3px;
+  background: white;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.nuclei-table input[type="color"]:hover {
+  border-color: #888;
+}
+
 .nuclei-table input[type="checkbox"] {
   transform: scale(1.1);
   cursor: pointer;
@@ -569,6 +584,7 @@ Select one or more species to display on the graph.
 
 <tr>
   <th>Plot</th>
+  <th>Colour</th>
   <th>Isotope</th>
   <th>Spin \(I\)</th>
   <th>\(\gamma\) (rad s\(^{-1}\) T\(^{-1}\))</th>
@@ -605,23 +621,8 @@ Select one or more species to display on the graph.
    THERMAL POLARIZATION
    ============================================================= */
 
-/*
- * Physical constants
- */
-
 const HBAR = 1.054571817e-34;       // J s
 const KB   = 1.380649e-23;          // J K^-1
-
-
-/*
- * Gyromagnetic ratios
- *
- * gamma is given in rad s^-1 T^-1.
- *
- * Values are absolute values for polarization calculations.
- * The sign of gamma determines the direction of polarization,
- * but not the magnitude plotted here.
- */
 
 const species = [
 { id: "electron", name: "e", gamma: 1.76085963023e11, spin: 0.5, selected: false},
@@ -783,69 +784,40 @@ const species = [
 { id: "247Cm", name: "²⁴⁷Cm", gamma: 3.9e6, spin: 4.5, selected: false},
 { id: "249Bk", name: "²⁴⁹Bk", gamma: 27.0e6, spin: 3.5, selected: false},
 { id: "253Es", name: "²⁵³Es", gamma: 56.1e6, spin: 3.5, selected: false},
+ ];
+
+const lineColors = [
+  "#003f5c",
+  "#58508d",
+  "#8a508f",
+  "#bc5090",
+  "#de5a79",
+  "#ff6361",
+  "#ff8531",
+  "#ffa600"
 ];
 
 
-/*
- * Hyperbolic cotangent.
- *
- * Used by the Brillouin function for I > 1/2.
- */
+species.forEach((item, index) => {
+  item.color = lineColors[index % lineColors.length];
+});
+
 function coth(x) {
 
   return 1 / Math.tanh(x);
 
 }
 
-
-/*
- * Calculate thermal equilibrium polarization.
- *
- * x = hbar * |gamma| * (B/T) / kB
- *
- * For spin I = 1/2:
- *
- *   P = tanh(x)
- *
- * For arbitrary spin I:
- *
- *   P = B_I(x)
- *
- * where B_I is the Brillouin function:
- *
- *   B_I(x) =
- *     [(2I+1)/(2I)] coth[(2I+1)x/(2I)]
- *     -
- *     [1/(2I)] coth[x/(2I)]
- *
- * The small-x expansion is used to avoid numerical cancellation
- * between the two coth terms when x is close to zero.
- */
 function polarizationFromBT(gamma, B_over_T, spin) {
 
   const x =
     HBAR * Math.abs(gamma) * B_over_T /
     KB;
 
-
-  /*
-   * Spin-1/2 has the exact closed form tanh(x).
-   */
   if (spin === 0.5) {
     return Math.tanh(x);
   }
 
-
-  /*
-   * Small-x expansion of the Brillouin function:
-   *
-   * B_I(x) =
-   *   (I+1)/(3I) x
-   *   - (I+1)(2I^2+2I+1)/(90 I^3) x^3
-   *   + O(x^5)
-   *
-   * The x^5 term is retained for better accuracy.
-   */
   if (Math.abs(x) < 1e-3) {
 
     const I = spin;
@@ -898,11 +870,6 @@ function polarizationFromBT(gamma, B_over_T, spin) {
 
 }
 
-
-/*
- * Calculate polarization from B and T.
- */
-
 function polarizationFromBTValues(gamma, B, T, spin) {
 
   if (T <= 0 || B < 0) {
@@ -914,9 +881,7 @@ function polarizationFromBTValues(gamma, B, T, spin) {
     B / T,
     spin
   );
-
 }
-
 
 /* =============================================================
    GRAPH DATA
@@ -924,11 +889,6 @@ function polarizationFromBTValues(gamma, B, T, spin) {
 
 const X_MIN = 0.01;
 const X_MAX = 400;
-
-
-/*
- * Logarithmically spaced x values.
- */
 
 function logspace(min, max, points) {
 
@@ -973,7 +933,6 @@ const tableBody =
 
 
 function formatSpin(spin) {
-  // Nuclear spin is conventionally displayed as an integer or half-integer fraction.
   if (Number.isInteger(spin)) {
     return String(spin);
   }
@@ -1008,11 +967,6 @@ function formatMHz(gamma) {
 
 }
 
-
-/*
- * Populate table and calculator dropdown.
- */
-
 species.forEach((item, index) => {
 
   const row =
@@ -1046,6 +1000,31 @@ species.forEach((item, index) => {
 
   plotCell.appendChild(checkbox);
 
+  const colorCell =
+    document.createElement("td");
+
+  const colorPicker =
+    document.createElement("input");
+
+  colorPicker.type = "color";
+  colorPicker.value = item.color;
+  colorPicker.className = "species-color-picker";
+  colorPicker.title = `Choose colour for ${item.name}`;
+
+  colorPicker.addEventListener(
+    "input",
+    () => {
+
+      species[index].color =
+        colorPicker.value;
+
+      updateChart();
+
+    }
+  );
+
+  colorCell.appendChild(colorPicker);
+
   const isotopeCell =
     document.createElement("td");
 
@@ -1072,14 +1051,13 @@ species.forEach((item, index) => {
 
 
   row.appendChild(plotCell);
+  row.appendChild(colorCell);
   row.appendChild(isotopeCell);
   row.appendChild(spinCell);
   row.appendChild(gammaCell);
   row.appendChild(MHzCell);
 
   tableBody.appendChild(row);
-
-
 });
 
 
@@ -1092,22 +1070,6 @@ const ctx =
     .getElementById("polarizationChart")
     .getContext("2d");
 
-
-/*
- * A restrained palette suitable for the scientific
- * aesthetic of the website.
- */
-
-const lineColors = [
-  "#003f5c",
-  "#58508d",
-  "#8a508f",
-  "#bc5090",
-  "#de5a79",
-  "#ff6361",
-  "#ff8531",
-  "#ffa600"
-];
 
 const xAxisScale =
   document.getElementById("xAxisScale");
@@ -1145,14 +1107,10 @@ function getDatasets() {
             ),
 
         borderColor:
-          lineColors[
-            index % lineColors.length
-          ],
+          item.color,
 
         backgroundColor:
-          lineColors[
-            index % lineColors.length
-          ],
+          item.color,
 
         borderWidth: 2,
 
@@ -1347,18 +1305,6 @@ function updateChart() {
 /* =============================================================
    AXIS SCALE CONTROLS
    ============================================================= */
-
-/*
- * Convert the dropdown value to the Chart.js scale type.
- *
- * The dropdown uses:
- *   "linear"
- *   "log"
- *
- * Chart.js expects:
- *   "linear"
- *   "logarithmic"
- */
 function getChartScaleType(scale) {
 
   return scale === "log"
@@ -1367,10 +1313,6 @@ function getChartScaleType(scale) {
 
 }
 
-
-/*
- * Update X-axis scale
- */
 function updateXAxisScale(scale) {
 
   const chartScale =
@@ -1416,17 +1358,11 @@ function updateXAxisScale(scale) {
           .toPrecision(3);
 
       }
-
     }
-
   };
-
 }
 
 
-/*
- * Update Y-axis scale
- */
 function updateYAxisScale(scale) {
 
   const chartScale =
@@ -1487,10 +1423,6 @@ function updateYAxisScale(scale) {
 
 }
 
-
-/*
- * Convert exponent to superscript
- */
 function toSuperscript(number) {
 
   const superscripts = {
@@ -1519,10 +1451,6 @@ function toSuperscript(number) {
 
 }
 
-
-/*
- * Apply both axis settings
- */
 function updateAxes() {
 
   updateXAxisScale(
@@ -1533,21 +1461,12 @@ function updateAxes() {
     yAxisScale.value
   );
 
-  /*
-   * X-axis data sampling depends on whether
-   * the X-axis is linear or logarithmic.
-   */
   chart.data.datasets =
     getDatasets();
 
   chart.update();
 
 }
-
-
-/*
- * Attach event listeners
- */
 
 xAxisScale.addEventListener(
   "change",
@@ -1612,9 +1531,6 @@ function populateEnhancementIsotopes() {
 
   });
 
-  /*
-   * Default to the first two nuclei in the database.
-   */
   enhIsotope1.value = "0";
   enhIsotope2.value = species.length > 1 ? "1" : "0";
 
@@ -1753,13 +1669,7 @@ enhField2.addEventListener(
   updateEnhancementCalculator
 );
 
-
-/*
- * Initial calculations.
- */
-
 updateEnhancementCalculator();
-
 </script>
 
 </body>
