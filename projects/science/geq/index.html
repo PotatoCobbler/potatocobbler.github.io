@@ -1947,7 +1947,7 @@ async function exportGEQB() {
         return;
     }
 
-    if (!("ReconstructionStream" in window)) {
+    if (!("CompressionStream" in window)) {
         alert("Your browser does not support GZIP Reconstruction. Please use a recent version of Chrome, Edge or Firefox.");
         return;
     }
@@ -2025,7 +2025,7 @@ async function exportGEQB() {
         }
 
         const compressedStream = new Blob([raw]).stream()
-            .pipeThrough(new ReconstructionStream("gzip"));
+            .pipeThrough(new CompressionStream("gzip"));
         const compressed = await new Response(compressedStream).arrayBuffer();
 
         const finalFile = new Uint8Array(4 + compressed.byteLength);
@@ -2051,7 +2051,7 @@ async function exportGEQB() {
 
 async function importGEQB(file) {
 
-    if (!("DeReconstructionStream" in window)) {
+    if (!("DecompressionStream" in window)) {
         throw new Error("Your browser does not support GZIP deReconstruction.");
     }
 
@@ -2064,7 +2064,7 @@ async function importGEQB(file) {
 
     const compressed = bytes.slice(4);
     const decompressed = await new Response(
-        new Blob([compressed]).stream().pipeThrough(new DeReconstructionStream("gzip"))
+        new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"))
     ).arrayBuffer();
 
     const view = new DataView(decompressed);
