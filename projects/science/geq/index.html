@@ -1,0 +1,2492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<!-- ============================================================
+     SEO
+     ============================================================ -->
+
+<title>GEQ – Analytical Image Reconstruction | van der Ham NMR</title>
+
+<meta name="description"
+content="Explore GEQ, an experimental analytical image Reconstruction method using mathematical functions fitted independently to image rows and columns. Compare polynomial, Fourier, cosine, Gaussian and B-spline representations.">
+
+<meta name="keywords"
+content="GEQ, analytical image Reconstruction, mathematical image Reconstruction, polynomial image Reconstruction, Fourier image Reconstruction, Gaussian basis, B-spline, Akima spline, PCHIP, monotone cubic interpolation, image reconstruction, image Reconstruction research">
+
+<meta name="author" content="Alex van der Ham">
+
+<meta name="robots" content="index, follow">
+
+<link rel="canonical"
+href="https://vanderhamnmr.com/projects/science/geq/">
+
+<meta property="og:type" content="website">
+
+<meta property="og:title"
+content="GEQ – Analytical Image Reconstruction">
+
+<meta property="og:description"
+content="An experimental mathematical approach to image Reconstruction using analytical function fitting and reconstruction.">
+
+<meta property="og:url"
+content="https://vanderhamnmr.com/projects/science/geq/">
+
+<meta property="og:site_name" content="van der Ham NMR">
+
+
+<link rel="icon"
+      href="/favicon.png"
+      type="image/x-icon">
+
+<link rel="stylesheet"
+      href="/css/style.css">
+	  
+	  
+<style>
+/* =========================================
+   GLOBAL RESET
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 22px;
+    background: #171c28;
+    color: #eee;
+    font-family: Arial, sans-serif;
+}
+
+h1 {
+    color: #83b4ff;
+}
+
+h3 {
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+/* =========================================
+   PANELS
+========================================= */
+
+.panel {
+    background: #252e40;
+    padding: 18px;
+    border-radius: 12px;
+    margin: 16px 0;
+}
+
+/* =========================================
+   CONTROLS
+========================================= */
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: end;
+}
+
+label {
+    display: block;
+    color: #aab8cd;
+    font-size: 13px;
+    margin-bottom: 7px;
+}
+
+input,
+select,
+button {
+    background: #354259;
+    color: white;
+    border: 1px solid #53647e;
+    border-radius: 6px;
+    padding: 9px;
+}
+
+input[type="range"] {
+    accent-color: #70a5ff;
+    width: 170px;
+    padding: 0;
+}
+
+button {
+    background: #477eea;
+    border: 0;
+    cursor: pointer;
+    margin: 4px;
+}
+
+button:hover {
+    background: #6396f5;
+}
+
+/* =========================================
+   GENERAL IMAGE LAYOUT
+========================================= */
+
+.images {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(260px, 1fr));
+    gap: 15px;
+}
+
+.imagebox {
+    background: #252e40;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    min-width: 0;
+}
+
+/* =========================================
+   MAIN VISUALIZATION LAYOUT
+========================================= */
+
+.visualization-layout {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 20px;
+    align-items: start;
+    width: 100%;
+}
+
+.graph-panel,
+.image-panel {
+    width: 100%;
+    min-width: 0;
+}
+
+.image-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.image-panel h3,
+.graph-panel h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+/* =========================================
+   IMAGE CANVASES
+========================================= */
+
+.image-panel canvas {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #53647e;
+    background: #10131b;
+}
+
+/* =========================================
+   SCANNING OVERLAYS
+========================================= */
+
+.scan-container {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    line-height: 0;
+}
+
+/* Original and reconstructed images */
+
+.scan-container canvas:first-child {
+    display: block;
+    width: 100%;
+    height: auto;
+    position: relative;
+    z-index: 1;
+}
+
+/* Transparent scanning overlay */
+
+.scan-container canvas:last-child {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* =========================================
+   GENERAL CANVAS SETTINGS
+========================================= */
+
+canvas {
+    max-width: 100%;
+    height: auto;
+    background: #10131b;
+    border: 1px solid #53647e;
+}
+
+/* =========================================
+   GRAPH
+========================================= */
+
+.graphwrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+#graph {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    border: 1px solid #53647e;
+}
+
+/* =========================================
+   STATISTICS AND TEXT
+========================================= */
+
+.stats {
+    font-family: monospace;
+    color: #a9d6ff;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.hint {
+    color: #aab8cd;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
+
+@media (max-width: 750px) {
+
+    .visualization-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .image-panels {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 13px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+<header class="site-header">
+  <div class="header-inner">
+
+    <div class="brand">
+      <a href="/">van der Ham NMR</a>
+    </div>
+
+    <div class="tagline">
+      Magnetic resonance • NMR • DNP
+    </div>
+
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/research/">Research</a>
+      <a href="/cv/">CV</a>
+      <a href="/publications/">Publications</a>
+
+      <details>
+        <summary>Projects ▾</summary>
+        <div class="dropdown">
+          <a href="/projects/">Projects</a>
+          <a href="/projects/writings/">Writings</a>
+          <a href="/projects/science/">Science</a>
+        </div>
+      </details>
+
+      <a href="/periodic-table/">Periodic table</a>
+      <a href="/nmrpaint-info/">NMRpaint</a>
+    </nav>
+
+  </div>
+</header>
+
+<main>
+
+<h1>GEQ – Analytical Image Reconstruction</h1>
+
+<p class="hint">
+	Represent images through mathematical functions fitted
+	independently to rows and columns.
+</p>
+
+
+<div class="panel">
+<h3>1. Image and file management</h3>
+
+<div class="controls">
+
+    <div>
+        <label>Original image</label>
+        <input type="file" id="imageFile" accept="image/*">
+    </div>
+
+    <div>
+        <label>Import GEQ / GEQB</label>
+        <input type="file" id="geqFile" accept=".geq,.geqb,.json">
+    </div>
+
+    <div>
+        <label>Image title</label>
+        <input id="title" value="My GEQ image">
+    </div>
+
+</div>
+
+<br>
+
+<button id="export">Download GEQ (JSON)</button>
+<button id="exportGEQB">Download GEQB (Binary)</button>
+<button id="png">Download reconstructed PNG</button>
+
+</div>
+
+<div class="panel">
+<h3>2. Reconstruction settings</h3>
+
+<div class="controls">
+
+<div>
+<label>Function family</label>
+<select id="method">
+<option value="polynomial">Polynomial</option>
+<option value="fourier">Fourier</option>
+<option value="cosine">Cosine series</option>
+<option value="gaussian">Gaussian basis</option>
+<option value="spline">Cubic B-spline</option>
+        <option value="akima">Akima spline (non-smoothing)</option>
+        <option value="pchip">PCHIP / monotone cubic</option>
+</select>
+</div>
+
+<div>
+<label>Number of parameters</label>
+<input type="number" id="complexity"
+       min="1" max="100" value="20">
+</div>
+
+<div id="knotControls">
+    <label>Knot strategy</label>
+    <select id="knotStrategy">
+        <option value="adaptive" selected>Adaptive knots</option>
+        <option value="fixed">Fixed knots</option>
+    </select>
+</div>
+
+<div id="knotToleranceControl">
+    <label>Maximum RGB error</label>
+    <input type="number" id="knotTolerance"
+           min="0.1" max="255" step="0.1" value="2">
+</div>
+
+<div id="maxKnotsControl">
+    <label>Maximum knots</label>
+    <input type="number" id="maxKnots"
+           min="4" max="100" value="40">
+</div>
+
+<div>
+    <label>Astigmatism = <span id="weightText">0.50</span></label>
+    <input type="range" id="weight"
+           min="0" max="100" value="50">
+</div>
+
+<div>
+<label>Image dimensions</label>
+<select id="resolution">
+    <option value="128">128 px</option>
+    <option value="256">256 px</option>
+    <option value="512">512 px</option>
+    <option value="1024">1024 px</option>
+	<option value="original" selected>Original dimensions</option>
+</select>
+</div>
+
+<div>
+    <label>Coefficient decimal places</label>
+    <select id="precision">
+        <option value="2">2 decimals</option>
+        <option value="3">3 decimals</option>
+        <option value="4" selected>4 decimals</option>
+        <option value="5">5 decimals</option>
+        <option value="6">6 decimals</option>
+        <option value="8">8 decimals</option>
+        <option value="10">10 decimals</option>
+        <option value="15">15 decimals</option>
+    </select>
+</div>
+
+</div>
+
+<br>
+<button id="fit">Fit functions and reconstruct</button>
+
+<p class="hint">
+The parameter count applies to each RGB channel of every row
+and column. For B-splines, it specifies the number of cubic
+basis functions. For Akima and PCHIP splines, it specifies the number
+of uniformly spaced interpolation knots. These methods are
+non-smoothing interpolators; PCHIP additionally preserves
+monotonicity and avoids overshoot between knots.
+</p>
+</div>
+
+
+<!-- SCANNER CONTROLS -->
+
+<div class="panel">
+    <h3>3. Row and column scanner</h3>
+
+    <div class="controls">
+
+        <div>
+            <label>Scan direction</label>
+            <select id="direction">
+                <option value="row">Horizontal rows</option>
+                <option value="column">Vertical columns</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Selected line: <span id="lineText">0</span></label>
+            <input type="range" id="line"
+                   min="0" max="199" value="0">
+        </div>
+
+        <div>
+            <label>Graph display</label>
+            <select id="graphMode">
+                <option value="all">Original and reconstructed</option>
+                <option value="original">Original only</option>
+                <option value="row">Row contribution</option>
+                <option value="column">Column contribution</option>
+                <option value="both">Row and column contributions</option>
+            </select>
+        </div>
+
+        <div>
+            <button id="previous">Previous line</button>
+            <button id="next">Next line</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- MAIN VISUALIZATION -->
+
+<div class="visualization-layout">
+
+    <!-- RGB GRAPH ON LEFT -->
+
+    <div class="graph-panel">
+        <h3>RGB values</h3>
+
+        <div class="graphwrap">
+            <canvas id="graph"></canvas>
+        </div>
+
+        <p class="hint">
+            Solid curves: original RGB values.
+            Dashed curves: reconstructed RGB values.
+        </p>
+
+        <div id="scanStats" class="stats"></div>
+    </div>
+
+    <!-- IMAGES ON RIGHT -->
+	<div class="image-panels">
+
+		<div class="image-panel">
+			<h3>Original image</h3>
+			<div class="scan-container">
+				<canvas id="originalCanvas"></canvas>
+				<canvas id="originalScan"></canvas>
+			</div>
+		</div>
+
+		<div class="image-panel">
+			<h3>Reconstructed image</h3>
+			<div class="scan-container">
+				<canvas id="resultCanvas"></canvas>
+				<canvas id="resultScan"></canvas>
+			</div>
+		</div>
+
+	</div>
+
+</div>
+
+<div class="panel">
+    <h3>4. Reconstruction statistics</h3>
+    <div id="stats" class="stats">
+        Load an image to begin.
+    </div>
+</div>
+
+<script>
+
+
+// ==================================================
+// PART 2: MATHEMATICAL FUNCTIONS
+// ==================================================
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let original = null;
+let geq = null;
+let reconstructed = null;
+
+const originalCanvas = $("originalCanvas");
+const resultCanvas = $("resultCanvas");
+const graphCanvas = $("graph");
+
+const originalCtx = originalCanvas.getContext("2d", {
+    willReadFrequently: true
+});
+
+const resultCtx = resultCanvas.getContext("2d");
+const graphCtx = graphCanvas.getContext("2d");
+
+const colours = [
+    "#ff555f",
+    "#42d993",
+    "#529cff"
+];
+
+// ==================================================
+// BASIS FUNCTIONS
+// ==================================================
+
+function basis(x, method, count) {
+
+    if (method === "polynomial") {
+
+        return Array.from(
+            {length: count},
+            (_, i) => Math.pow(x, i)
+        );
+    }
+
+    if (method === "fourier") {
+
+        const a = [1];
+
+        for (let k = 1; a.length < count; k++) {
+
+            a.push(Math.cos(Math.PI * k * x));
+
+            if (a.length < count) {
+                a.push(Math.sin(Math.PI * k * x));
+            }
+        }
+
+        return a;
+    }
+
+    if (method === "cosine") {
+
+        return Array.from(
+            {length: count},
+            (_, k) => Math.cos(
+                Math.PI * k * (x + 1) / 2
+            )
+        );
+    }
+
+    if (method === "gaussian") {
+
+        const sigma = 1.5 / count;
+
+        return Array.from({length: count}, (_, k) => {
+
+            const center = count === 1 ?
+                0 : -1 + 2 * k / (count - 1);
+
+            return Math.exp(
+                -Math.pow(x - center, 2) /
+                (2 * sigma * sigma)
+            );
+        });
+    }
+
+    if (method === "spline") {
+        return splineBasis(x, count);
+    }
+
+    if (method === "akima" || method === "pchip") {
+        throw new Error("Interpolation splines are evaluated from their stored knots.");
+    }
+
+    throw new Error("Unknown function family.");
+}
+
+// ==================================================
+// CUBIC B-SPLINE BASIS
+// Cox-de Boor recursion
+// ==================================================
+
+function splineBasis(x, count) {
+
+    const degree = 3;
+
+    // Transform domain from [-1,1] to [0,1].
+
+    const t = Math.max(0, Math.min(1, (x + 1) / 2));
+
+    // Clamped uniform knot vector.
+
+    const knots = [];
+
+    for (let i = 0; i <= degree; i++) {
+        knots.push(0);
+    }
+
+    const internal = count - degree - 1;
+
+    for (let i = 1; i <= internal; i++) {
+        knots.push(i / (internal + 1));
+    }
+
+    for (let i = 0; i <= degree; i++) {
+        knots.push(1);
+    }
+
+    // Initial basis functions.
+
+    let previous = [];
+
+    for (let i = 0; i < count + degree; i++) {
+
+        previous[i] =
+            (t >= knots[i] && t < knots[i + 1]) ||
+            (t === 1 && knots[i] < 1 && knots[i + 1] === 1)
+            ? 1 : 0;
+    }
+
+    // Cox-de Boor recursion.
+
+    for (let p = 1; p <= degree; p++) {
+
+        const current = [];
+
+        for (let i = 0; i < count + degree - p; i++) {
+
+            let left = 0;
+            let right = 0;
+
+            const d1 = knots[i + p] - knots[i];
+            const d2 = knots[i + p + 1] - knots[i + 1];
+
+            if (d1 > 0) {
+                left = (t - knots[i]) / d1 * previous[i];
+            }
+
+            if (d2 > 0) {
+                right = (knots[i + p + 1] - t) /
+                    d2 * previous[i + 1];
+            }
+
+            current[i] = left + right;
+        }
+
+        previous = current;
+    }
+
+    return previous.slice(0, count);
+}
+
+// ==================================================
+// AKIMA SPLINE (NON-SMOOTHING INTERPOLATION)
+// ==================================================
+//
+// Akima interpolation uses local slopes, avoiding the global
+// oscillations that can occur with high-order polynomials.
+// The stored "coefficients" are simply uniformly spaced
+// samples of the original line. No smoothing or least-squares
+// adjustment is applied.
+
+function interpolationSlopes(x, y, kind) {
+
+    const n = y.length;
+    if (n === 0) return [];
+    if (n === 1) return [0];
+    if (n === 2) {
+        const d = (y[1] - y[0]) / (x[1] - x[0]);
+        return [d, d];
+    }
+
+    if (kind === "pchip") {
+        const h = new Array(n - 1);
+        const delta = new Array(n - 1);
+
+        for (let i = 0; i < n - 1; i++) {
+            h[i] = x[i + 1] - x[i];
+            delta[i] = (y[i + 1] - y[i]) / h[i];
+        }
+
+        const d = new Array(n);
+
+        for (let i = 1; i < n - 1; i++) {
+            const d0 = delta[i - 1];
+            const d1 = delta[i];
+
+            if (d0 === 0 || d1 === 0 || d0 * d1 <= 0) {
+                d[i] = 0;
+            } else {
+                const w1 = 2 * h[i] + h[i - 1];
+                const w2 = h[i] + 2 * h[i - 1];
+                d[i] = (w1 + w2) /
+                    (w1 / d0 + w2 / d1);
+            }
+        }
+
+        function endpointSlope(h0, h1, del0, del1) {
+            let value = ((2 * h0 + h1) * del0 - h0 * del1) /
+                (h0 + h1);
+
+            if (value * del0 <= 0) return 0;
+
+            if (del0 * del1 < 0 && Math.abs(value) > 3 * Math.abs(del0)) {
+                return 3 * del0;
+            }
+
+            return value;
+        }
+
+        d[0] = endpointSlope(h[0], h[1], delta[0], delta[1]);
+        d[n - 1] = endpointSlope(
+            h[n - 2], h[n - 3], delta[n - 2], delta[n - 3]
+        );
+
+        return d;
+    }
+
+    // Akima interpolation with non-uniform knot spacing.
+    const secant = new Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+        secant[i] = (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
+    }
+
+    const m = new Array(n + 3);
+    for (let i = 0; i < n - 1; i++) m[i + 2] = secant[i];
+
+    m[1] = 2 * m[2] - m[3];
+    m[0] = 2 * m[1] - m[2];
+    m[n + 1] = 2 * m[n] - m[n - 1];
+    m[n + 2] = 2 * m[n + 1] - m[n];
+
+    const slopes = new Array(n);
+
+    for (let i = 0; i < n; i++) {
+        const w1 = Math.abs(m[i + 3] - m[i + 2]);
+        const w2 = Math.abs(m[i + 1] - m[i]);
+
+        if (w1 + w2 > 1e-14) {
+            slopes[i] =
+                (w1 * m[i + 1] + w2 * m[i + 2]) /
+                (w1 + w2);
+        } else {
+            slopes[i] = 0.5 * (m[i + 1] + m[i + 2]);
+        }
+    }
+
+    return slopes;
+}
+
+function interpolationEvaluate(xKnots, values, x, method, precomputedSlopes = null) {
+
+    const n = values.length;
+    if (n === 0) return 0;
+    if (n === 1) return values[0];
+
+    x = Math.max(xKnots[0], Math.min(xKnots[n - 1], x));
+
+    let lo = 0;
+    let hi = n - 1;
+
+    while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (xKnots[mid] <= x) lo = mid;
+        else hi = mid;
+    }
+
+    const i = Math.min(n - 2, lo);
+    const h = xKnots[i + 1] - xKnots[i];
+    const u = h === 0 ? 0 : (x - xKnots[i]) / h;
+    const slopes = precomputedSlopes || interpolationSlopes(xKnots, values, method);
+
+    const y0 = values[i];
+    const y1 = values[i + 1];
+    const d0 = slopes[i] * h;
+    const d1 = slopes[i + 1] * h;
+
+    const u2 = u * u;
+    const u3 = u2 * u;
+
+    return (
+        (2 * u3 - 3 * u2 + 1) * y0 +
+        (u3 - 2 * u2 + u) * d0 +
+        (-2 * u3 + 3 * u2) * y1 +
+        (u3 - u2) * d1
+    );
+}
+
+function interpolationEvaluateUniform(values, t, method) {
+    const n = values.length;
+    if (n === 0) return 0;
+    if (n === 1) return values[0];
+
+    const x = Array.from({length: n}, (_, i) => i / (n - 1));
+    return interpolationEvaluate(x, values, Math.max(0, Math.min(1, t)), method);
+}
+
+function akimaEvaluate(values, t) {
+    return interpolationEvaluateUniform(values, t, "akima");
+}
+
+function pchipEvaluate(values, t) {
+    return interpolationEvaluateUniform(values, t, "pchip");
+}
+
+function evaluateInterpolationRecord(record, x, method) {
+    if (Array.isArray(record)) {
+        return interpolationEvaluateUniform(record, x, method);
+    }
+    if (!record._slopes) {
+        Object.defineProperty(record, "_slopes", {
+            value: interpolationSlopes(record.knots, record.values, method),
+            writable: true,
+            enumerable: false
+        });
+    }
+    return interpolationEvaluate(
+        record.knots,
+        record.values,
+        x,
+        method,
+        record._slopes
+    );
+}
+
+function sampleAt(values, position) {
+    const n = values.length;
+    if (n === 1) return values[0];
+    const p = Math.max(0, Math.min(1, position)) * (n - 1);
+    const i = Math.floor(p);
+    const f = p - i;
+    if (i >= n - 1) return values[n - 1];
+    return values[i] * (1 - f) + values[i + 1] * f;
+}
+
+function makeInterpolationRecord(values, knots, method) {
+    const record = {
+        knots: knots.slice(),
+        values: knots.map(position => sampleAt(values, position))
+    };
+    Object.defineProperty(record, "_slopes", {
+        value: interpolationSlopes(record.knots, record.values, method),
+        writable: true,
+        enumerable: false
+    });
+    return record;
+}
+
+function adaptiveFitLine(channels, method, minKnots, maxKnots, tolerance) {
+
+    const n = channels[0].length;
+    const limit = Math.min(maxKnots, n);
+    const minimum = Math.min(minKnots, limit);
+
+    let knots = Array.from({length: minimum}, (_, i) =>
+        minimum === 1 ? 0 : i / (minimum - 1)
+    );
+
+    function recordsFor(knotPositions) {
+        return channels.map(values =>
+            makeInterpolationRecord(values, knotPositions, method)
+        );
+    }
+
+    function findWorstError(records) {
+        let worst = -1;
+        let worstIndex = 0;
+
+        for (let i = 0; i < n; i++) {
+            const position = n === 1 ? 0 : i / (n - 1);
+            let error = 0;
+
+            for (let c = 0; c < 3; c++) {
+                const predicted = interpolationEvaluate(
+                    records[c].knots,
+                    records[c].values,
+                    position,
+                    method,
+                    records[c]._slopes
+                );
+                error = Math.max(error, Math.abs(channels[c][i] - predicted));
+            }
+
+            if (error > worst) {
+                worst = error;
+                worstIndex = i;
+            }
+        }
+
+        return {error: worst, index: worstIndex};
+    }
+
+    while (knots.length < limit) {
+        const records = recordsFor(knots);
+        const worst = findWorstError(records);
+
+        if (worst.error <= tolerance) break;
+
+        const candidate = n === 1 ? 0 : worst.index / (n - 1);
+        const already = knots.some(k => Math.abs(k - candidate) < 1e-12);
+        if (already) break;
+
+        knots.push(candidate);
+        knots.sort((a, b) => a - b);
+    }
+
+    return recordsFor(knots);
+}
+
+// ==================================================
+// LINEAR SYSTEM SOLVER
+// Gaussian elimination with partial pivoting
+// ==================================================
+
+function solve(A, b) {
+
+    const n = b.length;
+
+    A = A.map((row, i) => [...row, b[i]]);
+
+    for (let i = 0; i < n; i++) {
+
+        let pivot = i;
+
+        for (let j = i + 1; j < n; j++) {
+
+            if (Math.abs(A[j][i]) > Math.abs(A[pivot][i])) {
+                pivot = j;
+            }
+        }
+
+        [A[i], A[pivot]] = [A[pivot], A[i]];
+
+        const divisor = A[i][i];
+
+        if (Math.abs(divisor) < 1e-12) {
+            return Array(n).fill(0);
+        }
+
+        for (let j = i; j <= n; j++) {
+            A[i][j] /= divisor;
+        }
+
+        for (let k = 0; k < n; k++) {
+
+            if (k === i) continue;
+
+            const factor = A[k][i];
+
+            for (let j = i; j <= n; j++) {
+                A[k][j] -= factor * A[i][j];
+            }
+        }
+    }
+
+    return A.map(row => row[n]);
+}
+
+// ==================================================
+// LEAST SQUARES FITTING
+// ==================================================
+
+function fitLine(values, method, count) {
+
+    const n = values.length;
+
+    if (method === "akima" || method === "pchip") {
+        if (method === "akima" && count < 5) {
+            throw new Error("Akima splines require at least 5 parameters.");
+        }
+        if (method === "pchip" && count < 4) {
+            throw new Error("PCHIP requires at least 4 parameters.");
+        }
+
+        count = Math.min(count, n);
+
+        // Non-smoothing interpolation: retain the original value
+        // at each uniformly spaced knot. If count < n this is a
+        // controlled spatial decimation, not a least-squares fit.
+        const knots = new Array(count);
+
+        for (let k = 0; k < count; k++) {
+            const position = count === 1 ?
+                0 : k * (n - 1) / (count - 1);
+
+            const i = Math.floor(position);
+            const f = position - i;
+
+            if (i >= n - 1) {
+                knots[k] = values[n - 1];
+            } else {
+                // Linear sampling at the knot itself. For integer
+                // positions this is exactly an original pixel.
+                knots[k] =
+                    values[i] * (1 - f) +
+                    values[i + 1] * f;
+            }
+        }
+
+        return knots;
+    }
+
+    if (method === "spline" && count < 4) {
+        throw new Error("Cubic splines require at least 4 parameters.");
+    }
+
+    count = Math.min(count, n);
+
+    const A = Array.from(
+        {length: count},
+        () => Array(count).fill(0)
+    );
+
+    const b = Array(count).fill(0);
+
+    for (let i = 0; i < n; i++) {
+
+        const x = n === 1 ?
+            0 : 2 * i / (n - 1) - 1;
+
+        const v = basis(x, method, count);
+
+        for (let j = 0; j < count; j++) {
+
+            b[j] += v[j] * values[i];
+
+            for (let k = 0; k < count; k++) {
+                A[j][k] += v[j] * v[k];
+            }
+        }
+    }
+
+    // Numerical regularisation.
+
+    for (let i = 0; i < count; i++) {
+        A[i][i] += 1e-9;
+    }
+
+    return solve(A, b);
+}
+
+// ==================================================
+// FUNCTION EVALUATION
+// ==================================================
+
+function evaluate(coefficients, x, method) {
+
+    if (method === "akima" || method === "pchip") {
+        const t = (x + 1) / 2;
+        return evaluateInterpolationRecord(coefficients, t, method);
+    }
+
+    const v = basis(
+        x,
+        method,
+        coefficients.length
+    );
+
+    let result = 0;
+
+    for (let i = 0; i < coefficients.length; i++) {
+        result += coefficients[i] * v[i];
+    }
+
+    return result;
+}
+
+// ==================================================
+// PART 3: IMAGE LOADING, FITTING AND RECONSTRUCTION
+// ==================================================
+
+// ==================================================
+// LOAD ORIGINAL IMAGE
+// ==================================================
+
+$("imageFile").addEventListener("change", event => {
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        alert("Please select a valid image.");
+        return;
+    }
+
+    const imageURL = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+
+        try {
+
+            const selected = $("resolution").value;
+
+            let scale = 1;
+
+            if (selected !== "original") {
+
+                const max = Number(selected);
+
+                scale = Math.min(
+                    1,
+                    max / Math.max(img.width, img.height)
+                );
+            }
+
+            const w = Math.max(
+                1,
+                Math.round(img.width * scale)
+            );
+
+            const h = Math.max(
+                1,
+                Math.round(img.height * scale)
+            );
+
+            originalCanvas.width = w;
+            originalCanvas.height = h;
+
+            resultCanvas.width = w;
+            resultCanvas.height = h;
+
+            originalCanvas.style.display = "block";
+            resultCanvas.style.display = "block";
+
+            originalCtx.clearRect(0, 0, w, h);
+
+            originalCtx.drawImage(img, 0, 0, w, h);
+
+            original = originalCtx.getImageData(
+                0, 0, w, h
+            );
+
+            $("title").value =
+                file.name.replace(/\.[^.]+$/, "");
+
+            geq = null;
+
+            compressImage();
+
+        } catch (error) {
+
+            alert("Image processing failed: " + error.message);
+
+        } finally {
+
+            URL.revokeObjectURL(imageURL);
+
+        }
+    };
+
+    img.onerror = () => {
+
+        alert("Could not load this image.");
+
+        URL.revokeObjectURL(imageURL);
+
+    };
+
+    img.src = imageURL;
+
+});
+
+
+// ==================================================
+// FIT ALL ROWS AND COLUMNS
+// ==================================================
+
+function compressImage() {
+
+    if (!original) {
+        alert("Load an original image first.");
+        return;
+    }
+
+    const w = original.width;
+    const h = original.height;
+
+    const method = $("method").value;
+    const count = Number($("complexity").value);
+
+    if (!Number.isInteger(count) || count < 1 || count > 100) {
+        alert("Choose between 1 and 100 parameters.");
+        return;
+    }
+
+    if (method === "spline" && count < 4) {
+        alert("Cubic splines require at least 4 parameters.");
+        return;
+    }
+
+    const adaptive =
+        (method === "akima" || method === "pchip") &&
+        $("knotStrategy").value === "adaptive";
+
+    let minKnots = method === "akima" ? 5 : 4;
+    let maxKnots = count;
+    let tolerance = Number($("knotTolerance").value);
+
+    if (adaptive) {
+        maxKnots = Number($("maxKnots").value);
+
+        if (!Number.isInteger(maxKnots) || maxKnots < minKnots) {
+            alert(`Maximum knots must be at least ${minKnots}.`);
+            return;
+        }
+
+        maxKnots = Math.min(maxKnots, 100, Math.min(w, h));
+
+        if (!Number.isFinite(tolerance) || tolerance <= 0) {
+            alert("Maximum RGB error must be greater than zero.");
+            return;
+        }
+    } else {
+        if (!Number.isInteger(count) || count < 1 || count > 100) {
+            alert("Choose between 1 and 100 parameters.");
+            return;
+        }
+
+        if (method === "akima" && count < 5) {
+            alert("Akima splines require at least 5 parameters.");
+            return;
+        }
+
+        if (method === "pchip" && count < 4) {
+            alert("PCHIP requires at least 4 parameters.");
+            return;
+        }
+
+        if (count > Math.min(w, h)) {
+            alert("The parameter count cannot exceed the smaller image dimension.");
+            return;
+        }
+    }
+
+    const src = original.data;
+    const rows = [];
+    const columns = [];
+
+    function getRowChannels(y) {
+        return [0, 1, 2].map(c => {
+            const values = [];
+            for (let x = 0; x < w; x++) {
+                values.push(src[(y * w + x) * 4 + c]);
+            }
+            return values;
+        });
+    }
+
+    function getColumnChannels(x) {
+        return [0, 1, 2].map(c => {
+            const values = [];
+            for (let y = 0; y < h; y++) {
+                values.push(src[(y * w + x) * 4 + c]);
+            }
+            return values;
+        });
+    }
+
+    for (let y = 0; y < h; y++) {
+        const channels = getRowChannels(y);
+
+        if (adaptive) {
+            rows.push(adaptiveFitLine(
+                channels, method, minKnots, maxKnots, tolerance
+            ));
+        } else {
+            rows.push(channels.map(values => fitLine(values, method, count)));
+        }
+    }
+
+    for (let x = 0; x < w; x++) {
+        const channels = getColumnChannels(x);
+
+        if (adaptive) {
+            columns.push(adaptiveFitLine(
+                channels, method, minKnots, maxKnots, tolerance
+            ));
+        } else {
+            columns.push(channels.map(values => fitLine(values, method, count)));
+        }
+    }
+
+    const precision = Number($("precision").value);
+
+    function roundRecord(record) {
+        if (Array.isArray(record)) {
+            return record.map(value => Number(value.toFixed(precision)));
+        }
+        return {
+            knots: record.knots.map(value => Number(value.toFixed(precision))),
+            values: record.values.map(value => Number(value.toFixed(precision)))
+        };
+    }
+
+    function roundLines(lines) {
+        return lines.map(line =>
+            line.map(channel => roundRecord(channel))
+        );
+    }
+
+    const adaptiveMetadata = adaptive;
+    const rowKnots = adaptive
+        ? rows.map(line => line[0].knots.length)
+        : null;
+    const columnKnots = adaptive
+        ? columns.map(line => line[0].knots.length)
+        : null;
+
+    geq = {
+        format: "GEQ",
+        version: 2,
+        title: $("title").value,
+        width: w,
+        height: h,
+        method: method,
+        parameters: adaptive ? null : count,
+        adaptiveKnots: adaptiveMetadata,
+        knotTolerance: adaptive ? tolerance : null,
+        maxKnots: adaptive ? maxKnots : null,
+        rowParameters: rowKnots,
+        columnParameters: columnKnots,
+        precision: precision,
+        rowWeight: Number($("weight").value) / 100,
+        rows: roundLines(rows),
+        columns: roundLines(columns)
+    };
+
+    reconstruct();
+}
+
+// ==================================================
+// RECONSTRUCT IMAGE
+// ==================================================
+
+function reconstruct() {
+
+    if (!geq) return;
+
+    const w = geq.width;
+    const h = geq.height;
+	// Match graph dimensions to the original image.
+	graphCanvas.width = w;
+	graphCanvas.height = h;
+    resultCanvas.width = w;
+    resultCanvas.height = h;
+	resultCanvas.style.display = "block";
+	resultCanvas.style.visibility = "visible";
+	resultCanvas.style.opacity = "1";
+	
+    const output = resultCtx.createImageData(w, h);
+
+    const rw = geq.rowWeight;
+    const cw = 1 - rw;
+
+    let squaredError = 0;
+    let absoluteError = 0;
+    let total = 0;
+
+    for (let y = 0; y < h; y++) {
+
+        const yn = h === 1 ?
+            0 : 2 * y / (h - 1) - 1;
+
+        for (let x = 0; x < w; x++) {
+
+            const xn = w === 1 ?
+                0 : 2 * x / (w - 1) - 1;
+
+            const index = (y * w + x) * 4;
+
+            for (let c = 0; c < 3; c++) {
+
+                const rowValue = evaluate(
+                    geq.rows[y][c],
+                    xn,
+                    geq.method
+                );
+
+                const colValue = evaluate(
+                    geq.columns[x][c],
+                    yn,
+                    geq.method
+                );
+
+                const value = Math.max(
+                    0,
+                    Math.min(255, rw * rowValue + cw * colValue)
+                );
+
+                output.data[index + c] = value;
+
+                // Calculate error if original image exists.
+
+                if (
+                    original &&
+                    original.width === w &&
+                    original.height === h
+                ) {
+
+                    const error = original.data[index + c] - value;
+
+                    squaredError += error * error;
+                    absoluteError += Math.abs(error);
+
+                    total++;
+                }
+            }
+
+            output.data[index + 3] = 255;
+        }
+    }
+
+	reconstructed = output;
+
+	// Ensure canvas dimensions are correct.
+	resultCanvas.width = w;
+	resultCanvas.height = h;
+	resultCanvas.style.display = "block";
+	resultCanvas.style.visibility = "visible";
+	resultCanvas.style.opacity = "1";
+	// Clear previous image.
+	resultCtx.clearRect(0, 0, w, h);
+
+	// Draw reconstructed pixels.
+	resultCtx.putImageData(output, 0, 0);
+
+	// Explicitly show reconstructed canvas.
+	resultCanvas.style.display = "block";
+	resultCanvas.style.visibility = "visible";
+	resultCanvas.style.opacity = "1";
+
+	console.log("Reconstruction completed:", {
+		width: resultCanvas.width,
+		height: resultCanvas.height,
+		imageDataLength: output.data.length
+	});
+
+	updateStatistics(
+		squaredError,
+		absoluteError,
+		total
+	);
+	// Automatically display the first horizontal row.
+
+	$("direction").value = "row";
+	$("line").value = 0;
+
+	updateScanner();
+	}
+
+	// ==================================================
+	// STATISTICS
+	// ==================================================
+
+	function updateStatistics(squaredError, absoluteError, total) {
+
+    const w = geq.width;
+    const h = geq.height;
+
+    const originalValues = w * h * 3;
+
+    let coefficientCount = 0;
+    let knotCount = 0;
+
+    function countLine(line) {
+        for (const channel of line) {
+            if (Array.isArray(channel)) {
+                coefficientCount += channel.length;
+            } else {
+                coefficientCount += channel.values.length;
+                knotCount = Math.max(knotCount, channel.knots.length);
+            }
+        }
+        if (!Array.isArray(line[0])) knotCount += line[0].knots.length;
+    }
+
+    if (geq.adaptiveKnots) {
+        for (const line of geq.rows) countLine(line);
+        for (const line of geq.columns) countLine(line);
+    } else {
+        coefficientCount = 3 * (w + h) * geq.parameters;
+    }
+
+    const parameters = coefficientCount;
+    const ratio = originalValues / Math.max(1, parameters);
+
+    let html = `
+        Title: ${geq.title}<br>
+        Dimensions: ${w} × ${h}<br>
+        Function family: ${geq.method === "akima" ?
+            "Akima spline (non-smoothing)" : geq.method}<br>
+        Knot strategy: ${geq.adaptiveKnots ? "Adaptive" : "Fixed"}<br>
+        ${geq.adaptiveKnots ? `Maximum RGB error: ${geq.knotTolerance}<br>Maximum knots: ${geq.maxKnots}<br>` : `Parameters per function: ${geq.parameters}<br>`}
+        Original RGB values: ${originalValues.toLocaleString()}<br>
+        Stored coefficient values: ${parameters.toLocaleString()}<br>
+        Parameter-count ratio: ${ratio.toFixed(2)} : 1<br>
+        Row weighting: ${(geq.rowWeight * 100).toFixed(1)}%<br>
+        Column weighting: ${((1 - geq.rowWeight) * 100).toFixed(1)}%
+    `;
+
+    if (total > 0) {
+
+        html += `
+            <br>RMSE: ${Math.sqrt(squaredError / total).toFixed(4)}
+            <br>MAE: ${(absoluteError / total).toFixed(4)}
+        `;
+
+    } else {
+
+        html += `
+            <br>Original image unavailable.
+            <br>Reconstruction error cannot be calculated.
+        `;
+    }
+
+    $("stats").innerHTML = html;
+}
+
+// ==================================================
+// PART 4: INTERACTIVE ROW/COLUMN SCANNER
+// ==================================================
+
+// ==================================================
+// DRAW RED SCAN LINES ON BOTH IMAGES
+// ==================================================
+
+
+function drawScanLines() {
+
+    if (!geq) return;
+
+    const direction = $("direction").value;
+    const index = Number($("line").value);
+
+    const w = geq.width;
+    const h = geq.height;
+
+    const overlays = [
+        $("originalScan"),
+        $("resultScan")
+    ];
+
+    overlays.forEach(canvas => {
+
+        // Overlay was removed: simply skip it.
+        if (!canvas) return;
+
+        canvas.width = w;
+        canvas.height = h;
+
+        const ctx = canvas.getContext("2d");
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#ff0000";
+        ctx.lineWidth = Math.max(1.5, Math.min(w, h) / 300);
+
+        ctx.beginPath();
+
+        if (direction === "row") {
+            ctx.moveTo(0, index + 0.5);
+            ctx.lineTo(w, index + 0.5);
+        } else {
+            ctx.moveTo(index + 0.5, 0);
+            ctx.lineTo(index + 0.5, h);
+        }
+
+        ctx.stroke();
+    });
+}
+
+function updateScanner() {
+
+    if (!geq || !reconstructed) return;
+
+    const direction = $("direction").value;
+
+    const max = direction === "row" ?
+        geq.height - 1 : geq.width - 1;
+
+    const index = Math.max(
+        0,
+        Math.min(max, Number($("line").value))
+    );
+
+    $("line").max = max;
+    $("line").value = index;
+    $("lineText").textContent = index;
+
+    const length = direction === "row" ?
+        geq.width : geq.height;
+
+    const actual = [[], [], []];
+    const predicted = [[], [], []];
+
+    const rowValues = [[], [], []];
+    const colValues = [[], [], []];
+
+    const rw = geq.rowWeight;
+    const cw = 1 - rw;
+
+    for (let i = 0; i < length; i++) {
+
+        const x = direction === "row" ? i : index;
+        const y = direction === "row" ? index : i;
+
+        const xn = geq.width === 1 ?
+            0 : 2 * x / (geq.width - 1) - 1;
+
+        const yn = geq.height === 1 ?
+            0 : 2 * y / (geq.height - 1) - 1;
+
+        for (let c = 0; c < 3; c++) {
+
+            const rv = evaluate(
+                geq.rows[y][c],
+                xn,
+                geq.method
+            );
+
+            const cv = evaluate(
+                geq.columns[x][c],
+                yn,
+                geq.method
+            );
+
+            rowValues[c].push(rw * rv);
+            colValues[c].push(cw * cv);
+
+            predicted[c].push(
+                Math.max(0, Math.min(255, rw * rv + cw * cv))
+            );
+
+            if (original) {
+
+                actual[c].push(
+                    original.data[(y * geq.width + x) * 4 + c]
+                );
+            }
+        }
+    }
+
+    drawGraph(
+        actual,
+        predicted,
+        rowValues,
+        colValues,
+        length
+    );
+	
+	drawScanLines();
+	
+    $("scanStats").textContent =
+        direction === "row" ?
+        `Horizontal row ${index} of ${geq.height - 1}` :
+        `Vertical column ${index} of ${geq.width - 1}`;
+}
+
+// ==================================================
+// GRAPH DRAWING
+// ==================================================
+
+function drawGraph(
+    actual,
+    predicted,
+    rowValues,
+    colValues,
+    length
+) {
+
+    const ctx = graphCtx;
+
+    const W = graphCanvas.width;
+    const H = graphCanvas.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+	const left = Math.max(40, W * 0.06);
+	const right = W - Math.max(15, W * 0.025);
+	const top = Math.max(35, H * 0.11);
+	const bottom = H - Math.max(30, H * 0.09);
+
+    const xp = i =>
+        left + i / Math.max(1, length - 1) * (right - left);
+
+    const yp = v =>
+        bottom - v / 255 * (bottom - top);
+
+    const mode = $("graphMode").value;
+
+    // GRID
+
+    ctx.strokeStyle = "#39465b";
+    ctx.lineWidth = 1;
+
+    for (let v = 0; v <= 255; v += 51) {
+
+        const y = yp(v);
+
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(right, y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#aaa";
+        ctx.font = "13px Arial";
+        ctx.fillText(v, 20, y + 4);
+    }
+
+    // AXES
+
+    ctx.strokeStyle = "#aaa";
+
+    ctx.beginPath();
+    ctx.moveTo(left, top);
+    ctx.lineTo(left, bottom);
+    ctx.lineTo(right, bottom);
+    ctx.stroke();
+
+    // CURVE DRAWING
+
+    function curve(data, color, dashed = false) {
+
+        if (!data.length) return;
+
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+
+        ctx.setLineDash(dashed ? [7, 5] : []);
+
+        data.forEach((v, i) => {
+
+            if (i === 0) {
+                ctx.moveTo(xp(i), yp(v));
+            } else {
+                ctx.lineTo(xp(i), yp(v));
+            }
+        });
+
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // DRAW RGB CHANNELS
+
+    for (let c = 0; c < 3; c++) {
+
+        if (mode === "all" || mode === "original") {
+
+            if (original) {
+                curve(actual[c], colours[c]);
+            }
+        }
+
+        if (mode === "all") {
+            curve(predicted[c], colours[c], true);
+        }
+
+        if (mode === "row") {
+            curve(rowValues[c], colours[c]);
+        }
+
+        if (mode === "column") {
+            curve(colValues[c], colours[c]);
+        }
+
+        if (mode === "both") {
+
+            curve(rowValues[c], colours[c]);
+            curve(colValues[c], colours[c], true);
+        }
+    }
+
+    // LABELS
+
+    ctx.fillStyle = "#ddd";
+    ctx.font = "13px Arial";
+
+    ctx.fillText(
+        "Pixel position",
+        W / 2 - 35,
+        H - 12
+    );
+
+    // LEGEND
+
+    const legend = [
+        ["Original RGB", false],
+        ["Reconstructed RGB", true],
+        ["Row contribution", false],
+        ["Column contribution", true]
+    ];
+
+    let lx = left;
+
+    for (const [name, dashed] of legend) {
+
+        ctx.strokeStyle = "#ccc";
+        ctx.setLineDash(dashed ? [5, 4] : []);
+
+        ctx.beginPath();
+        ctx.moveTo(lx, 22);
+        ctx.lineTo(lx + 23, 22);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#ddd";
+        ctx.fillText(name, lx + 28, 26);
+
+        lx += name.length * 7 + 65;
+    }
+}
+
+// ==================================================
+// SCANNER CONTROLS
+// ==================================================
+
+$("direction").addEventListener("change", () => {
+
+    $("line").value = 0;
+
+    updateScanner();
+});
+
+$("line").addEventListener("input", updateScanner);
+
+$("graphMode").addEventListener("change", updateScanner);
+
+// PREVIOUS LINE
+
+$("previous").addEventListener("click", () => {
+
+    $("line").value = Math.max(
+        0,
+        Number($("line").value) - 1
+    );
+
+    updateScanner();
+});
+
+// NEXT LINE
+
+$("next").addEventListener("click", () => {
+
+    $("line").value = Math.min(
+        Number($("line").max),
+        Number($("line").value) + 1
+    );
+
+    updateScanner();
+});
+
+// ==================================================
+// PART 5: GEQ EXPORT AND IMPORT
+// ==================================================
+
+// ==================================================
+// GEQB: BINARY ENCODER
+// ==================================================
+
+async function exportGEQB() {
+
+    if (!geq) {
+        alert("No GEQ representation available.");
+        return;
+    }
+
+    if (!("ReconstructionStream" in window)) {
+        alert("Your browser does not support GZIP Reconstruction. Please use a recent version of Chrome, Edge or Firefox.");
+        return;
+    }
+
+    try {
+        const precision = Number($("precision").value);
+
+        function roundedRecord(record) {
+            if (Array.isArray(record)) {
+                return {
+                    knots: Array.from({length: record.length}, (_, i) =>
+                        i / Math.max(1, record.length - 1)
+                    ),
+                    values: record.map(value => Number(value.toFixed(precision)))
+                };
+            }
+            return {
+                knots: record.knots.map(value => Number(value.toFixed(precision))),
+                values: record.values.map(value => Number(value.toFixed(precision)))
+            };
+        }
+
+        function lineRecords(line) {
+            return line.map(roundedRecord);
+        }
+
+        const rows = geq.rows.map(lineRecords);
+        const columns = geq.columns.map(lineRecords);
+
+        const metadata = {
+            format: "GEQB",
+            version: 2,
+            title: $("title").value,
+            width: geq.width,
+            height: geq.height,
+            method: geq.method,
+            adaptiveKnots: !!geq.adaptiveKnots,
+            parameters: geq.parameters,
+            knotTolerance: geq.knotTolerance,
+            maxKnots: geq.maxKnots,
+            rowParameters: rows.map(line => line[0].values.length),
+            columnParameters: columns.map(line => line[0].values.length),
+            precision: precision,
+            rowWeight: geq.rowWeight,
+            dataType: "Float32",
+            rowCount: rows.length,
+            columnCount: columns.length
+        };
+
+        const coefficients = [];
+
+        // Each line: knot count, knot positions, then R/G/B values.
+        function appendLine(line) {
+            const n = line[0].values.length;
+            coefficients.push(n);
+            coefficients.push(...line[0].knots);
+            for (const channel of line) coefficients.push(...channel.values);
+        }
+
+        rows.forEach(appendLine);
+        columns.forEach(appendLine);
+
+        const encoder = new TextEncoder();
+        const metadataBytes = encoder.encode(JSON.stringify(metadata));
+        const payloadBytes = coefficients.length * 4;
+        const raw = new ArrayBuffer(4 + metadataBytes.length + payloadBytes);
+        const view = new DataView(raw);
+
+        view.setUint32(0, metadataBytes.length, true);
+        new Uint8Array(raw, 4, metadataBytes.length).set(metadataBytes);
+
+        const coefficientOffset = 4 + metadataBytes.length;
+        for (let i = 0; i < coefficients.length; i++) {
+            view.setFloat32(coefficientOffset + i * 4, coefficients[i], true);
+        }
+
+        const compressedStream = new Blob([raw]).stream()
+            .pipeThrough(new ReconstructionStream("gzip"));
+        const compressed = await new Response(compressedStream).arrayBuffer();
+
+        const finalFile = new Uint8Array(4 + compressed.byteLength);
+        finalFile.set([71, 69, 81, 66], 0);
+        finalFile.set(new Uint8Array(compressed), 4);
+
+        const blob = new Blob([finalFile], {type: "application/octet-stream"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = $("title").value.replace(/[^a-z0-9_-]/gi, "_") + ".geqb";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    } catch (error) {
+        alert("GEQB export failed: " + error.message);
+    }
+}
+
+// ==================================================
+// GEQB: BINARY DECODER
+// ==================================================
+
+async function importGEQB(file) {
+
+    if (!("DeReconstructionStream" in window)) {
+        throw new Error("Your browser does not support GZIP deReconstruction.");
+    }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+
+    if (bytes.length < 5 || bytes[0] !== 71 || bytes[1] !== 69 ||
+        bytes[2] !== 81 || bytes[3] !== 66) {
+        throw new Error("Invalid GEQB file signature.");
+    }
+
+    const compressed = bytes.slice(4);
+    const decompressed = await new Response(
+        new Blob([compressed]).stream().pipeThrough(new DeReconstructionStream("gzip"))
+    ).arrayBuffer();
+
+    const view = new DataView(decompressed);
+    if (decompressed.byteLength < 4) throw new Error("Incomplete GEQB file.");
+
+    const metadataLength = view.getUint32(0, true);
+    if (metadataLength === 0 || metadataLength > decompressed.byteLength - 4) {
+        throw new Error("Invalid metadata length.");
+    }
+
+    const metadata = JSON.parse(new TextDecoder().decode(
+        new Uint8Array(decompressed, 4, metadataLength)
+    ));
+
+    const validMethods = ["polynomial", "fourier", "cosine", "gaussian", "spline", "akima", "pchip"];
+
+    if (metadata.format !== "GEQB" || metadata.version !== 2 ||
+        metadata.dataType !== "Float32" || !Number.isInteger(metadata.width) ||
+        !Number.isInteger(metadata.height) || metadata.width < 1 || metadata.height < 1 ||
+        metadata.width > 4096 || metadata.height > 4096 ||
+        !validMethods.includes(metadata.method) ||
+        !Number.isFinite(metadata.rowWeight) || metadata.rowWeight < 0 || metadata.rowWeight > 1) {
+        throw new Error("Invalid GEQB metadata.");
+    }
+
+    const coefficientOffset = 4 + metadataLength;
+    let position = coefficientOffset;
+
+    function readFloat() {
+        if (position + 4 > decompressed.byteLength) throw new Error("Unexpected end of GEQB data.");
+        const value = view.getFloat32(position, true);
+        position += 4;
+        if (!Number.isFinite(value)) throw new Error("Invalid coefficient encountered.");
+        return value;
+    }
+
+    function readLine() {
+        const n = readFloat();
+        if (!Number.isInteger(n) || n < 1 || n > 4096) throw new Error("Invalid knot count.");
+
+        const knots = [];
+        for (let i = 0; i < n; i++) knots.push(readFloat());
+
+        const line = [];
+        for (let c = 0; c < 3; c++) {
+            const values = [];
+            for (let i = 0; i < n; i++) values.push(readFloat());
+            line.push({knots: knots.slice(), values});
+        }
+        return line;
+    }
+
+    const rows = [];
+    const columns = [];
+    for (let y = 0; y < metadata.height; y++) rows.push(readLine());
+    for (let x = 0; x < metadata.width; x++) columns.push(readLine());
+
+    if (position !== decompressed.byteLength) {
+        throw new Error("Unexpected trailing data in GEQB file.");
+    }
+
+    geq = {
+        format: "GEQ",
+        version: 2,
+        title: metadata.title || "Imported GEQB",
+        width: metadata.width,
+        height: metadata.height,
+        method: metadata.method,
+        parameters: metadata.parameters,
+        adaptiveKnots: !!metadata.adaptiveKnots,
+        knotTolerance: metadata.knotTolerance,
+        maxKnots: metadata.maxKnots,
+        rowParameters: metadata.rowParameters,
+        columnParameters: metadata.columnParameters,
+        precision: metadata.precision,
+        rowWeight: metadata.rowWeight,
+        rows,
+        columns
+    };
+
+    original = null;
+    $("title").value = geq.title;
+    $("method").value = geq.method;
+    $("complexity").value = geq.parameters || 20;
+    $("knotStrategy").value = geq.adaptiveKnots ? "adaptive" : "fixed";
+    if (geq.knotTolerance) $("knotTolerance").value = geq.knotTolerance;
+    if (geq.maxKnots) $("maxKnots").value = geq.maxKnots;
+    $("weight").value = geq.rowWeight * 100;
+    $("weightText").textContent = geq.rowWeight.toFixed(2);
+    $("precision").value = metadata.precision || 8;
+
+    originalCanvas.width = metadata.width;
+    originalCanvas.height = metadata.height;
+    originalCtx.clearRect(0, 0, metadata.width, metadata.height);
+
+    updateKnotControls();
+    reconstruct();
+    updateScanner();
+}
+
+// ==================================================
+// EXPORT GEQ FILE
+// ==================================================
+
+
+function exportGEQ() {
+
+    if (!geq) {
+        alert("No GEQ representation available.");
+        return;
+    }
+
+    geq.title = $("title").value;
+
+    const precision = Number($("precision").value);
+
+    // Round every coefficient before exporting.
+    function roundLines(lines) {
+        return lines.map(line =>
+            line.map(channel => {
+                if (Array.isArray(channel)) {
+                    return channel.map(value => Number(value.toFixed(precision)));
+                }
+                return {
+                    knots: channel.knots.map(value => Number(value.toFixed(precision))),
+                    values: channel.values.map(value => Number(value.toFixed(precision)))
+                };
+            })
+        );
+    }
+
+    const exportData = {
+        ...geq,
+        precision: precision,
+        rows: roundLines(geq.rows),
+        columns: roundLines(geq.columns)
+    };
+
+	const blob = new Blob(
+		[JSON.stringify(exportData, null, 2)],
+		{type: "application/json"}
+	);
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download =
+        geq.title.replace(/[^a-z0-9_-]/gi, "_") + ".geq";
+
+    a.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+
+// ==================================================
+// IMPORT GEQ FILE
+// ==================================================
+
+$("geqFile").addEventListener("change", async event => {
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    try {
+
+        if (file.size > 100 * 1024 * 1024) {
+            throw new Error("File is too large.");
+        }
+
+		// Detect whether this is a binary GEQB file.
+
+		const fileBytes = new Uint8Array(
+			await file.arrayBuffer()
+		);
+
+		const isGEQB =
+			fileBytes.length >= 4 &&
+			fileBytes[0] === 71 &&
+			fileBytes[1] === 69 &&
+			fileBytes[2] === 81 &&
+			fileBytes[3] === 66;
+
+		if (isGEQB) {
+
+			await importGEQB(file);
+
+			return;
+		}
+
+		// Otherwise, treat it as the original JSON GEQ format.
+
+		const d = JSON.parse(
+			new TextDecoder().decode(fileBytes)
+		);
+        // BASIC VALIDATION
+        const validMethods = [
+            "polynomial", "fourier", "cosine", "gaussian", "spline", "akima", "pchip"
+        ];
+
+        if (
+            d.format !== "GEQ" ||
+            (d.version !== 1 && d.version !== 2) ||
+            !Number.isInteger(d.width) || !Number.isInteger(d.height) ||
+            d.width < 1 || d.height < 1 || d.width > 4096 || d.height > 4096 ||
+            !validMethods.includes(d.method) ||
+            !Number.isFinite(d.rowWeight) || d.rowWeight < 0 || d.rowWeight > 1 ||
+            !Array.isArray(d.rows) || !Array.isArray(d.columns) ||
+            d.rows.length !== d.height || d.columns.length !== d.width
+        ) {
+            throw new Error("Invalid GEQ structure.");
+        }
+
+        function validLegacyLine(line) {
+            return Array.isArray(line) && line.length === 3 &&
+                line.every(channel => Array.isArray(channel) && channel.every(Number.isFinite));
+        }
+
+        function validAdaptiveLine(line) {
+            if (!Array.isArray(line) || line.length !== 3) return false;
+            const n = line[0].values.length;
+            if (n < 1) return false;
+            return line.every(channel =>
+                channel && Array.isArray(channel.knots) && Array.isArray(channel.values) &&
+                channel.knots.length === n && channel.values.length === n &&
+                channel.knots.every(Number.isFinite) && channel.values.every(Number.isFinite)
+            );
+        }
+
+        if (d.version === 1) {
+            if (!Number.isInteger(d.parameters) || d.parameters < 1 || d.parameters > 100 ||
+                d.parameters > Math.min(d.width, d.height) ||
+                (d.method === "spline" && d.parameters < 4) ||
+                (d.method === "akima" && d.parameters < 5) ||
+                (d.method === "pchip" && d.parameters < 4) ||
+                !d.rows.every(validLegacyLine) || !d.columns.every(validLegacyLine)) {
+                throw new Error("Invalid legacy GEQ coefficient data.");
+            }
+        } else {
+            if (!d.rows.every(validAdaptiveLine) || !d.columns.every(validAdaptiveLine)) {
+                throw new Error("Invalid adaptive GEQ knot data.");
+            }
+        }
+
+        // LOAD GEQ DATA
+
+        geq = d;
+
+        // Original image is not available.
+
+        original = null;
+
+        originalCanvas.width = d.width;
+        originalCanvas.height = d.height;
+
+        originalCtx.clearRect(
+            0,
+            0,
+            d.width,
+            d.height
+        );
+
+        // UPDATE INTERFACE
+
+        $("title").value = d.title || "Imported GEQ";
+
+        $("method").value = d.method;
+
+        $("complexity").value = d.parameters || 20;
+        $("knotStrategy").value = d.adaptiveKnots ? "adaptive" : "fixed";
+        if (d.knotTolerance) $("knotTolerance").value = d.knotTolerance;
+        if (d.maxKnots) $("maxKnots").value = d.maxKnots;
+		$("precision").value = d.precision || 8;
+        $("weight").value = d.rowWeight * 100;
+
+		$("weightText").textContent =
+			d.rowWeight.toFixed(2);
+
+        $("line").value = 0;
+
+        // RECONSTRUCT WITHOUT ORIGINAL IMAGE
+
+        reconstruct();
+
+        updateScanner();
+
+    } catch (error) {
+
+        alert("GEQ import error: " + error.message);
+
+    }
+});
+
+// ==================================================
+// DOWNLOAD RECONSTRUCTED PNG
+// ==================================================
+
+function downloadPNG() {
+
+    if (!reconstructed) {
+
+        alert("No reconstructed image available.");
+
+        return;
+    }
+
+    const a = document.createElement("a");
+
+    a.href = resultCanvas.toDataURL("image/png");
+
+    a.download = "GEQ_reconstructed.png";
+
+    a.click();
+}
+
+function updateKnotControls() {
+    const method = $("method").value;
+    const isInterpolation = method === "akima" || method === "pchip";
+    const adaptive = $("knotStrategy").value === "adaptive";
+
+    $("knotControls").style.display = isInterpolation ? "block" : "none";
+    $("knotToleranceControl").style.display = isInterpolation && adaptive ? "block" : "none";
+    $("maxKnotsControl").style.display = isInterpolation && adaptive ? "block" : "none";
+
+    if (isInterpolation && adaptive) {
+        $("complexity").disabled = true;
+    } else {
+        $("complexity").disabled = false;
+    }
+}
+
+$("knotStrategy").addEventListener("change", () => {
+    updateKnotControls();
+    if (original && ( $("method").value === "akima" || $("method").value === "pchip" )) {
+        compressImage();
+    }
+});
+
+$("knotTolerance").addEventListener("change", () => {
+    if (original && $("knotStrategy").value === "adaptive") compressImage();
+});
+
+$("maxKnots").addEventListener("change", () => {
+    if (original && $("knotStrategy").value === "adaptive") compressImage();
+});
+
+// ==================================================
+// MAIN BUTTONS
+// ==================================================
+
+$("fit").addEventListener("click", compressImage);
+
+$("export").addEventListener("click", exportGEQ);
+$("exportGEQB").addEventListener(
+    "click",
+    exportGEQB
+);
+$("png").addEventListener("click", downloadPNG);
+
+// ==================================================
+// ROW WEIGHT CONTROL
+// ==================================================
+
+$("weight").addEventListener("input", () => {
+
+    const weight = Number($("weight").value);
+
+    $("weightText").textContent = (weight / 100).toFixed(2);
+
+    if (!geq) return;
+
+    geq.rowWeight = weight / 100;
+
+    reconstruct();
+});
+
+// ==================================================
+// FUNCTION FAMILY CONTROL
+// ==================================================
+
+$("method").addEventListener("change", () => {
+    updateKnotControls();
+    if (original) compressImage();
+});
+
+// ==================================================
+// PARAMETER COUNT CONTROL
+// ==================================================
+
+$("complexity").addEventListener("change", () => {
+
+    if (original) {
+        compressImage();
+    }
+});
+
+// ==================================================
+// IMAGE TITLE CONTROL
+// ==================================================
+
+$("title").addEventListener("change", () => {
+
+    if (geq) {
+        geq.title = $("title").value;
+    }
+});
+
+updateKnotControls();
+
+// ==================================================
+// END OF GEQ APPLICATION
+// ==================================================
+</script>
+
+</main>
+
+<footer>
+  © Alex van der Ham · 2026
+</footer>
+
+</body>
+</html>
